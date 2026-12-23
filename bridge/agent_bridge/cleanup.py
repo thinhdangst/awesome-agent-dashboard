@@ -114,15 +114,6 @@ def _inside(item: str, cwds: list[str]) -> bool:
     return any(c == i or c.startswith(i + os.sep) for c in cwds)
 
 
-def _onexc(fn, path, exc):
-    """A read-only file (git objects on Windows): clear the flag and try once more."""
-    try:
-        os.chmod(path, stat.S_IWRITE)
-        fn(path)
-    except OSError:
-        raise exc
-
-
 def delete(path: str) -> None:
     if _is_link(path) or not os.path.isdir(path):
         try:
@@ -131,7 +122,9 @@ def delete(path: str) -> None:
             os.chmod(path, stat.S_IWRITE)
             os.unlink(path)
         return
-    shutil.rmtree(path, onexc=_onexc)
+    from .copies import rmtree  # clears a read-only file (git objects on Windows) and works on Python 3.11, which has no onexc
+
+    rmtree(path)
 
 
 class TempClean:
